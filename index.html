@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09070e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Work" />
+  <title>Work</title>
+  <style>
+    :root {
+      --bg: #09070e;
+      --card: #141021;
+      --card-2: #1d1630;
+      --text: #f3efff;
+      --muted: #a69bc4;
+      --purple: #8b5cf6;
+      --purple-soft: rgba(139, 92, 246, 0.22);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --border: rgba(167, 139, 250, 0.22);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1338 0%, var(--bg) 60%);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app { max-width: 680px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+    .brand small { color: var(--muted); }
+    .grid-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+    }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .stat span { display: block; color: var(--muted); font-size: 0.8rem; }
+    .stat strong { font-size: 1.15rem; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    button, input, select {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem;
+    }
+    button { cursor: pointer; }
+    button.primary { background: var(--purple); border-color: var(--purple); font-weight: 600; }
+    .cal {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+    }
+    .day {
+      min-height: 74px; border-radius: 12px; padding: 8px; background: var(--card-2);
+      border: 1px solid transparent; display: flex; flex-direction: column; justify-content: space-between;
+      text-align: left;
+    }
+    .day.worked { border-color: var(--green); }
+    .day.overtime { border-color: var(--amber); }
+    .day.holiday { border-color: var(--purple); background: var(--purple-soft); }
+    .day .num { font-weight: 700; font-size: 0.9rem; }
+    .day .tag { font-size: 0.72rem; color: var(--muted); }
+    .panel {
+      margin-top: 14px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; display: grid; gap: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    label { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-label="Work saat logosu">
+          <circle cx="18" cy="18" r="16" fill="#1a102e" stroke="#a855f7" stroke-width="2.5"/>
+          <path d="M18 9v9l6 4" stroke="#f3efff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </svg>
+        <div>
+          <h1>Work</h1>
+          <small>Çevrimdışı vardiya ve yevmiye takibi</small>
+        </div>
+      </div>
+      <div class="row">
+        <button id="prevMonth">◀</button>
+        <strong id="monthLabel"></strong>
+        <button id="nextMonth">▶</button>
+      </div>
+    </header>
+
+    <div class="grid-stats">
+      <div class="stat"><span>Çalışılan Gün</span><strong id="statDays">0</strong></div>
+      <div class="stat"><span>Mesai Saati</span><strong id="statOt">0 sa</strong></div>
+      <div class="stat"><span>Tahmini Kazanç</span><strong id="statPay">0 TL</strong></div>
+    </div>
+
+    <div class="toolbar">
+      <label>8 Saat Yevmiye (TL)<input id="rateInput" type="number" value="1030" min="1" /></label>
+      <label>Mesai Çarpanı<input id="multInput" type="number" step="0.1" value="1.5" min="1" /></label>
+      <button id="exportBtn">Yedek İndir (JSON)</button>
+      <button id="clearBtn">Sıfırla</button>
+    </div>
+
+    <div class="cal" id="calendar"></div>
+
+    <div class="panel" id="editor" hidden>
+      <strong id="editTitle">Gün Düzenle</strong>
+      <div class="row">
+        <label>Durum
+          <select id="statusSelect">
+            <option value="off">Çalışmadım</option>
+            <option value="worked">Normal Çalışma</option>
+            <option value="overtime">Fazla Mesai</option>
+            <option value="holiday">Tatil / İzin</option>
+          </select>
+        </label>
+        <label>Vardiya
+          <select id="shiftSelect">
+            <option value="Sabah">Sabah</option>
+            <option value="Akşam">Akşam</option>
+            <option value="Gece">Gece</option>
+          </select>
+        </label>
+        <label>Ek Mesai (saat)<input id="otInput" type="number" step="0.5" min="0" value="0" /></label>
+        <button class="primary" id="saveDayBtn">Kaydet</button>
+      </div>
+      <div id="dayPreview" style="color:var(--muted);font-size:0.9rem;"></div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "work_tracker_v1";
+    const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+    state.entries = state.entries || {
+      "2027-01-01": { status: "holiday", shift: "Sabah", ot: 0 }
+    };
+    state.rate = state.rate || 1030;
+    state.mult = state.mult || 1.5;
+
+    let current = new Date(2027, 0, 1);
+    let selectedKey = null;
+
+    const rateInput = document.getElementById("rateInput");
+    const multInput = document.getElementById("multInput");
+    rateInput.value = state.rate;
+    multInput.value = state.mult;
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    function pad(n) { return String(n).padStart(2, "0"); }
+
+    function calcDay(entry) {
+      if (!entry) return 0;
+      const hourly = state.rate / 8;
+      if (entry.status === "worked") return state.rate + (entry.ot || 0) * hourly * state.mult;
+      if (entry.status === "overtime") return state.rate + (8 + (entry.ot || 0)) * hourly * state.mult;
+      return 0;
+    }
+
+    function render() {
+      const y = current.getFullYear(), m = current.getMonth();
+      document.getElementById("monthLabel").textContent =
+        current.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+
+      const cal = document.getElementById("calendar");
+      cal.innerHTML = "";
+      const firstDay = new Date(y, m, 1).getDay();
+      const offset = (firstDay + 6) % 7;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      for (let i = 0; i < offset; i++) cal.appendChild(document.createElement("div"));
+
+      let workedDays = 0, otHours = 0, totalPay = 0;
+      const prefix = `${y}-${pad(m + 1)}-`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${prefix}${pad(d)}`;
+        const entry = state.entries[key];
+        const btn = document.createElement("button");
+        btn.className = "day " + (entry ? entry.status : "");
+        const pay = calcDay(entry);
+
+        if (entry && (entry.status === "worked" || entry.status === "overtime")) {
+          workedDays += 1;
+          otHours += (entry.status === "overtime" ? 8 : 0) + (entry.ot || 0);
+          totalPay += pay;
+        }
+
+        const label = !entry || entry.status === "off" ? "Boş"
+          : entry.status === "holiday" ? "Tatil"
+          : `${Math.round(pay)} TL`;
+
+        btn.innerHTML = `<span class="num">${d}</span><span class="tag">${label}</span>`;
+        btn.onclick = () => openEditor(key);
+        cal.appendChild(btn);
+      }
+
+      document.getElementById("statDays").textContent = workedDays;
+      document.getElementById("statOt").textContent = `${otHours} sa`;
+      document.getElementById("statPay").textContent = `${Math.round(totalPay).toLocaleString("tr-TR")} TL`;
+    }
+
+    function openEditor(key) {
+      selectedKey = key;
+      const entry = state.entries[key] || { status: "worked", shift: "Sabah", ot: 0 };
+      document.getElementById("editor").hidden = false;
+      document.getElementById("editTitle").textContent = `Tarih: ${key}`;
+      document.getElementById("statusSelect").value = entry.status;
+      document.getElementById("shiftSelect").value = entry.shift || "Sabah";
+      document.getElementById("otInput").value = entry.ot || 0;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const temp = {
+        status: document.getElementById("statusSelect").value,
+        ot: Number(document.getElementById("otInput").value || 0)
+      };
+      document.getElementById("dayPreview").textContent =
+        `Bu gün tahmini tutar: ${Math.round(calcDay(temp)).toLocaleString("tr-TR")} TL`;
+    }
+
+    document.getElementById("statusSelect").onchange = updatePreview;
+    document.getElementById("otInput").oninput = updatePreview;
+
+    document.getElementById("saveDayBtn").onclick = () => {
+      if (!selectedKey) return;
+      const status = document.getElementById("statusSelect").value;
+      if (status === "off") delete state.entries[selectedKey];
+      else state.entries[selectedKey] = {
+        status,
+        shift: document.getElementById("shiftSelect").value,
+        ot: Number(document.getElementById("otInput").value || 0)
+      };
+      save(); render(); updatePreview();
+    };
+
+    rateInput.onchange = () => { state.rate = Number(rateInput.value || 1030); save(); render(); };
+    multInput.onchange = () => { state.mult = Number(multInput.value || 1.5); save(); render(); };
+    document.getElementById("prevMonth").onclick = () => { current = new Date(current.getFullYear(), current.getMonth() - 1, 1); render(); };
+    document.getElementById("nextMonth").onclick = () => { current = new Date(current.getFullYear(), current.getMonth() + 1, 1); render(); };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "work-yedek.json";
+      a.click();
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      localStorage.removeItem(KEY);
+      location.reload();
+    };
+
+    render();
+  </script>
+</body>
+</html>
