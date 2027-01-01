@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#09070e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Work" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Work</title>
   <style>
     :root {
@@ -85,6 +88,7 @@
         </div>
       </div>
       <div class="row">
+        <button id="installBtn" class="primary" hidden>Uygulamayı yükle</button>
         <button id="prevMonth">◀</button>
         <strong id="monthLabel"></strong>
         <button id="nextMonth">▶</button>
@@ -254,6 +258,33 @@
       localStorage.removeItem(KEY);
       location.reload();
     };
+
+    let installPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      installBtn.hidden = false;
+    });
+
+    installBtn.onclick = async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installBtn.hidden = true;
+    };
+
+    window.addEventListener("appinstalled", () => {
+      installBtn.hidden = true;
+      installPrompt = null;
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./service-worker.js").catch(error => {
+        console.error("Service worker kaydedilemedi:", error);
+      });
+    }
 
     render();
   </script>
